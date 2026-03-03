@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	toolscache "k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/util/workqueue"
+
 	logf "sigs.k8s.io/controller-runtime/pkg/internal/log"
 
 	"sigs.k8s.io/controller-runtime/pkg/cache"
@@ -105,10 +106,13 @@ func (ks *Kind[object, request]) Start(ctx context.Context, queue workqueue.Type
 			close(ks.startedErr)
 			return
 		}
+
+		log.Info("** Start waiting for event handler to sync **", "type", reflect.TypeOf(ks.Type).Elem().Name())
 		// Then wait for this specific handler to receive all initial events.
 		if !toolscache.WaitForCacheSync(ctx.Done(), handlerRegistration.HasSynced) {
 			ks.startedErr <- errors.New("handler did not sync")
 		}
+		log.Info("** End waiting for event handler to sync **", "type", reflect.TypeOf(ks.Type).Elem().Name())
 		close(ks.startedErr)
 	}()
 
